@@ -37,6 +37,7 @@ import {
   getSortedStores,
 } from './data/products';
 import { KEEP_DEMO_PRODUCTS, fetchSheetProducts } from './data/sheetCatalog';
+import CuradoriaFloat from './components/CuradoriaFloat';
 
 function loadStorage(key, fallback) {
   try {
@@ -1422,6 +1423,7 @@ export default function App() {
           <span>Salvos</span>
         </button>
       </nav>
+    <CuradoriaFloat />
     </div>
   );
 }
