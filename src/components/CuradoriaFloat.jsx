@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 
-const WEB3FORMS_KEY = "COLE_SUA_CHAVE_AQUI";
+const WEB3FORMS_KEY = "fcf3a58b-a588-4273-b30d-52145298f8c8";
 
 export default function CuradoriaFloat() {
   const [aberto, setAberto] = useState(false);
