@@ -10,6 +10,21 @@ export default function CuradoriaFloat() {
     { autor: 'bot', texto: 'Qual produto deseja o preço mais barato?' }
   ]);
 
+  const [pos, setPos] = useState(() => ({
+    right: 14,
+    bottom: typeof window !== 'undefined' && window.innerWidth <= 768 ? 90 : 24,
+  }));
+  const [arrastando, setArrastando] = useState(false);
+
+  const dragRef = useRef({
+    ativo: false,
+    moveu: false,
+    startX: 0,
+    startY: 0,
+    startRight: 14,
+    startBottom: 90,
+  });
+
   const fimChatRef = useRef(null);
 
   useEffect(() => {
@@ -17,6 +32,66 @@ export default function CuradoriaFloat() {
       fimChatRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [mensagens, aberto]);
+
+  useEffect(() => {
+    const aoMover = (e) => {
+      if (!dragRef.current.ativo) return;
+
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        dragRef.current.moveu = true;
+      }
+
+      const maxRight = window.innerWidth - 58;
+      const maxBottom = window.innerHeight - 64;
+
+      const novoRight = Math.min(Math.max(8, dragRef.current.startRight - dx), maxRight);
+      const novoBottom = Math.min(Math.max(16, dragRef.current.startBottom - dy), maxBottom);
+
+      setPos({ right: novoRight, bottom: novoBottom });
+    };
+
+    const aoSoltar = () => {
+      if (!dragRef.current.ativo) return;
+      dragRef.current.ativo = false;
+      setArrastando(false);
+      // Imã: puxa suavemente de volta para a borda lateral direita
+      setPos((prev) => ({ ...prev, right: 14 }));
+    };
+
+    window.addEventListener('pointermove', aoMover);
+    window.addEventListener('pointerup', aoSoltar);
+    window.addEventListener('pointercancel', aoSoltar);
+
+    return () => {
+      window.removeEventListener('pointermove', aoMover);
+      window.removeEventListener('pointerup', aoSoltar);
+      window.removeEventListener('pointercancel', aoSoltar);
+    };
+  }, []);
+
+  const iniciarArraste = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    dragRef.current = {
+      ativo: true,
+      moveu: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      startRight: pos.right,
+      startBottom: pos.bottom,
+    };
+    setArrastando(true);
+  };
+
+  const lidarComClique = () => {
+    if (dragRef.current.moveu) {
+      dragRef.current.moveu = false;
+      return;
+    }
+    setAberto((prev) => !prev);
+  };
 
   const enviarMensagem = (e) => {
     e.preventDefault();
@@ -49,25 +124,29 @@ export default function CuradoriaFloat() {
     }, 500);
   };
 
+  const abrirParaBaixo =
+    typeof window !== 'undefined' && pos.bottom > window.innerHeight * 0.55;
+
   return (
     <div
       style={{
         position: 'fixed',
-        bottom: '16px',
-        right: '16px',
+        bottom: `${pos.bottom}px`,
+        right: `${pos.right}px`,
         zIndex: 9999,
         display: 'flex',
-        flexDirection: 'column',
+        flexDirection: abrirParaBaixo ? 'column-reverse' : 'column',
         alignItems: 'flex-end',
         gap: '8px',
         fontFamily: 'system-ui, -apple-system, sans-serif',
+        transition: arrastando ? 'none' : 'right 0.28s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       {aberto && (
         <div
           style={{
             width: '290px',
-            maxWidth: 'calc(100vw - 32px)',
+            maxWidth: 'calc(100vw - 28px)',
             backgroundColor: '#ffffff',
             borderRadius: '14px',
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.16)',
@@ -185,27 +264,37 @@ export default function CuradoriaFloat() {
         </div>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div
+        onPointerDown={iniciarArraste}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          touchAction: 'none',
+          userSelect: 'none',
+        }}
+      >
         {!aberto && mostrarBalao && (
           <div
-            onClick={() => setAberto(true)}
+            onClick={lidarComClique}
             style={{
               position: 'relative',
               backgroundColor: '#ffffff',
               color: '#1f2937',
-              fontSize: '12px',
+              fontSize: '11.5px',
               lineHeight: 1.35,
-              padding: '8px 24px 8px 12px',
+              padding: '7px 22px 7px 11px',
               borderRadius: '14px 14px 4px 14px',
               boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
               border: '1px solid #e5e7eb',
-              maxWidth: '215px',
-              cursor: 'pointer',
+              maxWidth: '205px',
+              cursor: arrastando ? 'grabbing' : 'pointer',
             }}
           >
             Adicione um produto e nós fazemos a curadoria em 24h
             <button
               type="button"
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 setMostrarBalao(false);
@@ -231,7 +320,7 @@ export default function CuradoriaFloat() {
 
         <button
           type="button"
-          onClick={() => setAberto((prev) => !prev)}
+          onClick={lidarComClique}
           aria-label="Abrir curadoria"
           style={{
             width: '44px',
@@ -241,7 +330,7 @@ export default function CuradoriaFloat() {
             color: '#ffffff',
             border: 'none',
             boxShadow: '0 4px 14px rgba(0, 0, 0, 0.2)',
-            cursor: 'pointer',
+            cursor: arrastando ? 'grabbing' : 'grab',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
